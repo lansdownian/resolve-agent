@@ -1,5 +1,13 @@
 # ResolveAI — Agentic RAG Support Copilot
 
+**Live demo:** https://lansdownian-resolve-agent.hf.space/
+(free Hugging Face Space, Gradio UI in `app.py`; first load after idle
+may take a moment while the Space wakes up)
+
+📖 **New here? Read [PROJECT_GUIDE.md](PROJECT_GUIDE.md)** — the complete
+guide to what this project does, how the code flows, and how to run it
+on your laptop.
+
 ResolveAI is a modern **agentic AI** project that resolves customer-support
 requests end to end: it classifies intent, retrieves grounded answers from a
 knowledge base (**RAG**), calls business tools, asks a human before taking
