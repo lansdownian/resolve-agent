@@ -125,6 +125,24 @@ curl -X POST localhost:8000/chat/<thread_id>/approve \
 # -> {"status": "action_completed", "answer": "Your refund of ₹4999 ..."}
 ```
 
+## Deployment
+
+The app is a single Docker container (FastAPI + embedded Qdrant + local
+embeddings), so it deploys anywhere that runs containers:
+
+- **Render** — `render.yaml` is included. Create a new Blueprint from this
+  repository; the free plan works for a demo (it sleeps when idle and the
+  Qdrant index rebuilds on boot).
+- **Hugging Face Spaces** — create a Docker Space and point it at this
+  repository's `Dockerfile`; set the Space port to the `PORT` the app
+  listens on (8000 by default). The free CPU tier has generous RAM for
+  the embedding model.
+- **Any Docker host** — `docker build -t resolve-agent . && docker run -p 8000:8000 resolve-agent`,
+  or `docker compose up --build` for app + Qdrant server.
+
+For production, point `RESOLVE_QDRANT_URL` at a managed Qdrant instance so
+vectors persist independently of the app container.
+
 ## Optional LLM composition
 
 ```bash

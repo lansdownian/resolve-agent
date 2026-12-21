@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: resolve-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: RESOLVE_EMBEDDINGS
+        value: fastembed
+      - key: RESOLVE_USE_LLM
+        value: "0"

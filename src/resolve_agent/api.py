@@ -54,9 +54,16 @@ def create_app(service: ResolveService | None = None) -> FastAPI:
     return app
 
 
+_app = None
+
+
 def __getattr__(name: str):
     # Lazily build the default app (and its vector index) only when a server
-    # actually asks for it, so importing this module stays cheap.
+    # actually asks for it, so importing this module stays cheap. Cache it:
+    # embedded Qdrant allows only one client per storage folder.
+    global _app
     if name == "app":
-        return create_app()
+        if _app is None:
+            _app = create_app()
+        return _app
     raise AttributeError(name)
