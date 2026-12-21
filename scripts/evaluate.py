@@ -27,7 +27,7 @@ def main() -> None:
     routing_hits = 0
     cited = 0
     for case in cases:
-        chunks = service.index.search(case["question"], top_k=4)
+        chunks = service.retriever.search(case["question"], top_k=4)
         if case["expected_source"]:
             retrieval_total += 1
             retrieval_hits += any(c.source == case["expected_source"] for c in chunks)

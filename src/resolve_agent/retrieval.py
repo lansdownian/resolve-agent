@@ -1,9 +1,8 @@
 """Hybrid retrieval over the knowledge base.
 
-Documents are loaded and chunked with LangChain, then indexed with a
-TF-IDF + keyword-overlap hybrid scorer. This keeps the demo fully offline
-and deterministic; swapping in a vector store (pgvector, Qdrant, Chroma)
-only means replacing ``HybridIndex.search`` behind the same interface.
+Documents are loaded and chunked with LangChain. ``HybridIndex`` provides
+lexical TF-IDF + keyword search; ``HybridRetriever`` fuses that with
+semantic search over the Qdrant vector database (see ``vector_store.py``).
 """
 
 from __future__ import annotations
@@ -152,3 +151,72 @@ class HybridIndex:
                 )
         scored.sort(key=lambda c: c.score, reverse=True)
         return scored[:top_k]
+
+
+class HybridRetriever:
+    """Semantic (Qdrant) + lexical (TF-IDF) retrieval with score fusion.
+
+    Vector search finds paraphrases ("money back" -> refund policy);
+    lexical search keeps exact terms, ids, and policy wording precise.
+    Scores are calibrated so unrelated questions stay low enough for the
+    graph to escalate instead of answering.
+    """
+
+    def __init__(self, lexical: HybridIndex, vector_store=None):
+        self.lexical = lexical
+        self.vector_store = vector_store
+
+    @property
+    def chunks(self) -> list[Document]:
+        return self.lexical.chunks
+
+    def search(self, query: str, top_k: int = 4) -> list[RetrievedChunk]:
+        query_terms = set(tokenize(query))
+        if not query_terms:
+            return []
+
+        merged: dict[tuple[str, str], dict] = {}
+
+        def entry(source: str, title: str, text: str) -> dict:
+            key = (source, text[:120])
+            return merged.setdefault(
+                key,
+                {"source": source, "title": title, "text": text,
+                 "lexical": 0.0, "semantic": 0.0},
+            )
+
+        for chunk in self.lexical.search(query, top_k=8):
+            entry(chunk.source, chunk.title, chunk.text)["lexical"] = chunk.score
+
+        if self.vector_store is not None:
+            for doc, score in self.vector_store.similarity_search_with_score(query, k=8):
+                item = entry(
+                    doc.metadata.get("source", "unknown"),
+                    doc.metadata.get("title", "Untitled"),
+                    doc.page_content.strip(),
+                )
+                item["semantic"] = max(item["semantic"], float(score))
+
+        results: list[RetrievedChunk] = []
+        for item in merged.values():
+            # BGE cosine similarities sit high even for unrelated text, so
+            # rescale before fusing; lexical scores are scaled up similarly.
+            semantic_norm = min(max((item["semantic"] - 0.45) / 0.4, 0.0), 1.0)
+            lexical_norm = min(item["lexical"] * 1.8, 1.0)
+            if self.vector_store is not None:
+                score = 0.55 * semantic_norm + 0.45 * lexical_norm
+            else:
+                score = item["lexical"]
+            coverage = len(query_terms & set(tokenize(item["text"]))) / len(query_terms)
+            if score > 0.08:
+                results.append(
+                    RetrievedChunk(
+                        text=item["text"],
+                        source=item["source"],
+                        title=item["title"],
+                        score=score,
+                        coverage=coverage,
+                    )
+                )
+        results.sort(key=lambda c: c.score, reverse=True)
+        return results[:top_k]

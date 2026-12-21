@@ -1,8 +1,21 @@
 services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
   resolve-agent:
     build: .
     ports:
       - "8000:8000"
     environment:
+      RESOLVE_QDRANT_URL: "http://qdrant:6333"
       RESOLVE_USE_LLM: "${RESOLVE_USE_LLM:-0}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+    depends_on:
+      - qdrant
+
+volumes:
+  qdrant-data:

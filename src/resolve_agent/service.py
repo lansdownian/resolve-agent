@@ -8,16 +8,25 @@ from langgraph.types import Command
 
 from .config import Settings
 from .graph import build_graph
-from .retrieval import HybridIndex
+from .retrieval import HybridIndex, HybridRetriever
 from .tools import OrderStore
 
 
 class ResolveService:
     def __init__(self, settings: Settings | None = None):
         self.settings = settings or Settings.from_env()
-        self.index = HybridIndex.from_path(self.settings.kb_path)
+        self.lexical = HybridIndex.from_path(self.settings.kb_path)
+        vector_store = None
+        if self.settings.vector_backend.lower() == "qdrant":
+            from .vector_store import build_vector_store
+
+            vector_store = build_vector_store(self.settings, self.lexical.chunks)
+        self.vector_store = vector_store
+        self.retriever = HybridRetriever(self.lexical, vector_store)
+        # Backwards-compatible alias for the lexical index.
+        self.index = self.lexical
         self.orders = OrderStore(self.settings.orders_path)
-        self.graph = build_graph(self.settings, self.index, self.orders)
+        self.graph = build_graph(self.settings, self.retriever, self.orders)
 
     def ask(self, question: str, thread_id: str | None = None) -> dict:
         thread_id = thread_id or uuid.uuid4().hex

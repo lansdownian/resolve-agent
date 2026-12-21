@@ -28,7 +28,13 @@ def create_app(service: ResolveService | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        return {"status": "ok", "documents_indexed": len(svc.index.chunks)}
+        return {
+            "status": "ok",
+            "documents_indexed": len(svc.lexical.chunks),
+            "vector_backend": svc.settings.vector_backend,
+            "embedding_provider": svc.settings.embedding_provider,
+            "qdrant_collection": svc.settings.qdrant_collection,
+        }
 
     @app.post("/chat")
     def chat(request: ChatRequest) -> dict:
@@ -48,4 +54,9 @@ def create_app(service: ResolveService | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
+def __getattr__(name: str):
+    # Lazily build the default app (and its vector index) only when a server
+    # actually asks for it, so importing this module stays cheap.
+    if name == "app":
+        return create_app()
+    raise AttributeError(name)

@@ -1,4 +1,4 @@
-.PHONY: install test eval demo serve
+.PHONY: install test eval demo serve ingest
 
 install:
 	python3 -m venv .venv
@@ -15,3 +15,6 @@ demo:
 
 serve:
 	.venv/bin/uvicorn resolve_agent.api:app --reload --port 8000
+
+ingest:
+	.venv/bin/python scripts/ingest.py

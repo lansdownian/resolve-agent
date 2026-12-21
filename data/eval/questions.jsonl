@@ -6,3 +6,4 @@
 {"question": "Where is my order ORD-1002?", "expected_source": "shipping.md", "expected_status": "resolved"}
 {"question": "Please refund my order ORD-1001", "expected_source": "refunds.md", "expected_status": "needs_approval"}
 {"question": "Do you offer gift wrapping for weddings in Paris?", "expected_source": null, "expected_status": "escalated"}
+{"question": "When will I get my money back?", "expected_source": "refunds.md", "expected_status": "resolved"}

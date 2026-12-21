@@ -23,9 +23,14 @@ shape.
 4. **Confidence is a routing signal.** Retrieval score and tool evidence
    produce a confidence estimate; below threshold, the agent escalates with
    a ticket rather than guessing.
-5. **Offline-first demo.** A hybrid TF-IDF + keyword index keeps the project
-   runnable anywhere with deterministic tests. The `HybridIndex.search`
-   interface is the seam where embeddings and a vector database slot in.
+5. **Real vector search, hybrid by default.** Chunks are embedded with
+   FastEmbed (BGE small, local ONNX) and stored in Qdrant — embedded and
+   persistent on disk for local runs, or a Qdrant server via
+   `RESOLVE_QDRANT_URL` (docker-compose). Semantic scores are calibrated
+   and fused with lexical TF-IDF scores, so paraphrases match while exact
+   policy wording stays precise and unrelated questions still escalate.
+   Tests use a deterministic hashing embedder with in-memory Qdrant, so
+   they never download a model.
 6. **Everything is traced.** Each run returns the node/tool path taken,
    which powers the CLI display, tests, and future LangSmith integration.
 
@@ -47,7 +52,8 @@ golden datasets and faithfulness scoring.
 
 ## Production roadmap
 
-- Embeddings + pgvector/Qdrant with hybrid search and reranking
+- Cross-encoder reranking; Qdrant payload filtering for multi-tenancy;
+  incremental ingestion with document fingerprinting
 - Durable Postgres checkpointer; authenticated, per-customer threads
 - Real commerce/CRM/payment integrations behind the existing tool interface
 - PII redaction, prompt-injection defences, and audit logging

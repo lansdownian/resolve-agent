@@ -30,7 +30,7 @@ from langgraph.types import interrupt
 
 from .config import Settings
 from .llm import compose_answer
-from .retrieval import HybridIndex
+from .retrieval import HybridRetriever
 from .tools import OrderStore, create_ticket
 
 _ORDER_RE = re.compile(r"\bORD-\d+\b", re.IGNORECASE)
@@ -68,7 +68,7 @@ def _trace(state: AgentState, step: str) -> list[str]:
     return [*state.get("trace", []), step]
 
 
-def build_graph(settings: Settings, index: HybridIndex, orders: OrderStore):
+def build_graph(settings: Settings, retriever: HybridRetriever, orders: OrderStore):
     def classify(state: AgentState) -> AgentState:
         question = state["question"].lower()
         scores = {
@@ -94,7 +94,7 @@ def build_graph(settings: Settings, index: HybridIndex, orders: OrderStore):
             else "order delivery tracking"
         )
         query = _ORDER_RE.sub(expansion, state["question"])
-        chunks = index.search(query, top_k=settings.top_k)
+        chunks = retriever.search(query, top_k=settings.top_k)
         return {
             "retrieved": [c.as_dict() for c in chunks],
             "trace": _trace(
@@ -127,7 +127,7 @@ def build_graph(settings: Settings, index: HybridIndex, orders: OrderStore):
         top_score = retrieved[0]["score"] if retrieved else 0.0
         coverage = retrieved[0].get("coverage", 0.0) if retrieved else 0.0
         confidence = (
-            min(0.95, 0.2 + 1.1 * top_score + 0.35 * coverage) if retrieved else 0.15
+            min(0.95, 0.1 + 1.2 * top_score + 0.3 * coverage) if retrieved else 0.15
         )
         # A successful tool lookup is strong evidence even if retrieval is thin.
         if state.get("tool_results", {}).get("order"):
