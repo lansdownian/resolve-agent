@@ -1,0 +1,8 @@
+{"question": "How long do refunds take after approval?", "expected_source": "refunds.md", "expected_status": "resolved"}
+{"question": "Can I change my delivery address after dispatch?", "expected_source": "shipping.md", "expected_status": "resolved"}
+{"question": "I forgot my password, how do I reset it?", "expected_source": "account-security.md", "expected_status": "resolved"}
+{"question": "My payment failed but money was debited. What happens?", "expected_source": "billing.md", "expected_status": "resolved"}
+{"question": "My headphones will not power on, what should I try?", "expected_source": "troubleshooting.md", "expected_status": "resolved"}
+{"question": "Where is my order ORD-1002?", "expected_source": "shipping.md", "expected_status": "resolved"}
+{"question": "Please refund my order ORD-1001", "expected_source": "refunds.md", "expected_status": "needs_approval"}
+{"question": "Do you offer gift wrapping for weddings in Paris?", "expected_source": null, "expected_status": "escalated"}

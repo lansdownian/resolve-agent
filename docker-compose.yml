@@ -1,0 +1,8 @@
+services:
+  resolve-agent:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      RESOLVE_USE_LLM: "${RESOLVE_USE_LLM:-0}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ResolveAI — Agentic RAG Support Copilot</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  .sub { opacity: .75; margin-top: 0; }
+  #log { display: flex; flex-direction: column; gap: .75rem; margin: 1.5rem 0; }
+  .msg { padding: .8rem 1rem; border-radius: 12px; line-height: 1.45; white-space: pre-wrap; }
+  .user { align-self: flex-end; background: #2563eb; color: #fff; }
+  .agent { align-self: flex-start; background: rgba(127,127,127,.15); }
+  .meta { font-size: .8rem; opacity: .7; margin-top: .4rem; }
+  form { display: flex; gap: .5rem; }
+  input { flex: 1; padding: .8rem; border-radius: 10px; border: 1px solid rgba(127,127,127,.4); }
+  button { padding: .8rem 1.1rem; border-radius: 10px; border: 0; background: #2563eb; color: #fff; cursor: pointer; }
+  .approve { background: #16a34a; } .decline { background: #dc2626; }
+</style>
+</head>
+<body>
+<h1>ResolveAI</h1>
+<p class="sub">Agentic RAG support copilot — LangGraph routing, tool use, citations, and human approval for refunds.</p>
+<div id="log"></div>
+<form id="form">
+  <input id="input" placeholder="Ask about refunds, shipping, billing… or try: Please refund my order ORD-1001" autocomplete="off" />
+  <button type="submit">Send</button>
+</form>
+<script>
+const log = document.getElementById('log');
+let threadId = null;
+function add(text, cls, meta) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + cls;
+  div.textContent = text;
+  if (meta) { const m = document.createElement('div'); m.className = 'meta'; m.textContent = meta; div.appendChild(m); }
+  log.appendChild(div);
+  window.scrollTo(0, document.body.scrollHeight);
+  return div;
+}
+async function showResult(data) {
+  threadId = data.thread_id;
+  if (data.status === 'needs_approval') {
+    const a = data.approval.action;
+    const div = add(`Human approval needed: issue a refund of ₹${a.amount_inr} for ${a.order_id}?`, 'agent',
+      'The LangGraph workflow is paused at an interrupt checkpoint.');
+    const yes = document.createElement('button'); yes.textContent = 'Approve refund'; yes.className = 'approve';
+    const no = document.createElement('button'); no.textContent = 'Decline'; no.className = 'decline';
+    yes.onclick = () => decide(true); no.onclick = () => decide(false);
+    div.append(document.createElement('br'), yes, ' ', no);
+    return;
+  }
+  const sources = (data.citations || []).map(c => `[${c.index}] ${c.title}`).join(' · ');
+  add(data.answer, 'agent', `status: ${data.status} · confidence: ${data.confidence}${sources ? ' · ' + sources : ''}`);
+}
+async function decide(approved) {
+  const res = await fetch(`/chat/${threadId}/approve`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({approved})
+  });
+  showResult(await res.json());
+}
+document.getElementById('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = document.getElementById('input');
+  const message = input.value.trim();
+  if (!message) return;
+  add(message, 'user');
+  input.value = '';
+  const res = await fetch('/chat', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({message, thread_id: threadId})
+  });
+  showResult(await res.json());
+});
+add('Hi! Ask me about refunds, delivery, billing, account security, or troubleshooting. You can also ask about order ORD-1002, or request a refund for ORD-1001 to see human-in-the-loop approval.', 'agent');
+</script>
+</body>
+</html>
